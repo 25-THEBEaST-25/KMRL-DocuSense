@@ -9,7 +9,7 @@
 
 > **Docs:** [Architecture](docs/architecture.md) · [Setup Guide](docs/setup.md)
 
-An AI-powered document intelligence platform built for **Kochi Metro Rail Limited (KMRL)**. Replaces manual PDF hunting with semantic search, natural language Q&A, and automated incident intelligence reports — all running on-premises with no cloud data exposure.
+An AI-powered document intelligence platform built for **Kochi Metro Rail Limited (KMRL)**. Replaces manual PDF hunting with semantic search, natural language Q&A, and automated incident intelligence reports. Document parsing and embeddings run on-premises; see **Deployment & data flow** below for exactly what stays local and what is sent to external services.
 
 ## Collaboration & attribution
 
@@ -33,9 +33,16 @@ DocuSense AI ingests every KMRL document through a full RAG (Retrieval-Augmented
 | **Executive Memo** | Generates a 6-section formal incident report (root cause → timeline → recommendations → cost) |
 | **Document Manager** | Full-text search, filter by station/category/date, expiry alerts for contracts and SOPs |
 
-### Why on-premises matters
+### Deployment & data flow
 
-All embeddings use `all-MiniLM-L6-v2` — a **local** sentence-transformer model. No document content leaves the network. Data stays on KMRL servers. This is a hard requirement for a government infrastructure operator.
+What runs locally and what leaves the network:
+
+- **PDF extraction & OCR** (PyMuPDF, Tesseract) — **local**. Document bytes are processed on the server.
+- **Embedding computation** (`all-MiniLM-L6-v2` via sentence-transformers) — **local**; document content is not sent out for indexing. The embedding model (~80 MB) is **downloaded once from HuggingFace on first run** (model weights only).
+- **AI assistant & incident reports** call an **OpenAI-compatible LLM** (`LLM_BASE_URL`). With a cloud provider (e.g. Groq/OpenAI — the default in `.env.example`), **retrieved document excerpts are transmitted to that provider**. For a fully on-premises deployment where no document content leaves the network, configure a **local Ollama** model.
+- **ChromaDB anonymous telemetry** is **on by default** (usage events sent to PostHog — not document content); disable it (`anonymized_telemetry=False`) for a no-outbound environment.
+
+In short: parsing and embedding are on-prem, but a fully air-gapped deployment requires a local LLM and disabling Chroma telemetry. For a government infrastructure operator this configuration should be set explicitly.
 
 ---
 
@@ -45,7 +52,7 @@ All embeddings use `all-MiniLM-L6-v2` — a **local** sentence-transformer model
 |---|---|---|
 | **OCR** | PyMuPDF + Tesseract | Handles both digital PDFs and scanned images |
 | **AI Extraction** | OpenAI-compatible LLM | Structured field extraction (station, severity, fault type, dates) |
-| **Embeddings** | `all-MiniLM-L6-v2` (local) | No API cost, data stays on-prem |
+| **Embeddings** | `all-MiniLM-L6-v2` (local) | No API cost; computed on-prem, no document content sent for indexing |
 | **Vector DB** | ChromaDB | Fast semantic similarity search over 95+ documents |
 | **Structured DB** | SQLite + SQLAlchemy | Filter by station, date, severity, category |
 | **Backend** | FastAPI (Python 3.11) | REST API, async, production-grade |
