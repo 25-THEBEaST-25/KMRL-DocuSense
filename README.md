@@ -11,6 +11,10 @@
 
 An AI-powered document intelligence platform built for **Kochi Metro Rail Limited (KMRL)**. Replaces manual PDF hunting with semantic search, natural language Q&A, and automated incident intelligence reports — all running on-premises with no cloud data exposure.
 
+## Collaboration & attribution
+
+KMRL-DocuSense is a collaborative team project developed as part of an engineering initiative. This repository represents collective contributions across document intelligence, OCR, retrieval-augmented generation and application development. Individual contributions should not be interpreted as sole ownership of the complete system.
+
 ---
 
 ## The Problem
